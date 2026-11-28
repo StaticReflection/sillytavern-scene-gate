@@ -26,6 +26,8 @@ export const DEFAULTS = Object.freeze({
   excludeAvatars: '',
   disableInGroups: false,
   previewOnly: false,
+  // 头像下的小徽标：这一楼有没有注入细则
+  badgeEnabled: true,
   debug: false,
 });
 

@@ -37,9 +37,15 @@ import {
   scopeAllows,
 } from './src/settings.js';
 import { COND_CLOSE, COND_OPEN } from './src/prompts.js';
+import {
+  BADGE_CLASS,
+  badgeFor,
+  badgeMeta,
+  readBadge,
+} from './src/badge.js';
 
 const MODULE = 'st_scene_gate';
-const VERSION = '0.1.3';
+const VERSION = '0.1.4';
 /** 判定结果的保鲜期：超过这个时间就重问一次。 */
 const JUDGE_TTL_MS = 10 * 60 * 1000;
 /** 判定用的 token 预算：给太小会被推理过程吃光，拿回空串。 */
@@ -61,6 +67,8 @@ let settings = normalizeSettings(DEFAULTS);
 let lastActivation = { active: false, reason: 'disabled' };
 let chatState = { untilTurn: 0 };
 let judgeState = { turn: -1, key: '', active: null, pending: false, at: 0, error: '' };
+/** 本轮生成用的激活状态，回复落地后写进消息，用于头像下的徽标。 */
+let generationActivation = null;
 /** 最近一次判定的原始输出，调试用。 */
 let lastJudgeRaw = '';
 let previewTimer = null;
@@ -349,6 +357,59 @@ function syncInjection() {
   return text;
 }
 
+function markAvatar(el, meta) {
+  if (!el || !meta) return;
+  const holder = el.querySelector('.mesAvatarWrapper') || el.querySelector('.mes_block');
+  if (!holder) return;
+  let badge = el.querySelector('.' + BADGE_CLASS);
+  if (!badge) {
+    badge = document.createElement('div');
+    holder.appendChild(badge);
+  }
+  const view = badgeFor(meta);
+  badge.className = view.cls;
+  badge.textContent = view.text;
+  badge.title = view.title;
+  el.dataset.sgGate = view.active ? 'on' : 'off';
+}
+
+function clearBadges() {
+  for (const el of document.querySelectorAll('.' + BADGE_CLASS)) el.remove();
+  for (const el of document.querySelectorAll('#chat .mes[data-sg-gate]')) delete el.dataset.sgGate;
+}
+
+/** 把当前对话里每一楼的徽标重画一遍：只看消息自带的元数据。 */
+function renderBadges() {
+  if (!settings.badgeEnabled) {
+    clearBadges();
+    return;
+  }
+  const ctxChat = chatMessages();
+  for (const el of document.querySelectorAll('#chat .mes')) {
+    const id = Number(el.getAttribute('mesid'));
+    if (!Number.isInteger(id) || id < 0) continue;
+    const message = ctxChat[id];
+    if (!message || message.is_user || message.is_system) continue;
+    const meta = readBadge(message);
+    if (!meta) continue;
+    markAvatar(el, meta);
+  }
+}
+
+/** 生成结束后把这一轮的结果写到最新一条角色消息上。 */
+function stampLastReply(meta) {
+  if (!meta) return;
+  const msgs = chatMessages();
+  for (let i = msgs.length - 1; i >= 0; i -= 1) {
+    const m = msgs[i];
+    if (!m || m.is_user || m.is_system) continue;
+    m.extra = { ...(m.extra || {}), st_scene_gate: meta };
+    const el = document.querySelector(`#chat .mes[mesid="${i}"]`);
+    if (el) markAvatar(el, meta);
+    break;
+  }
+}
+
 function onPromptReady(a) {
   if (settings.previewOnly) return;
   if (settings.position === 'in_chat') return;
@@ -419,6 +480,7 @@ const FIELDS = {
   sg_exclude: 'excludeAvatars',
   sg_groups: 'disableInGroups',
   sg_preview_only: 'previewOnly',
+  sg_badge: 'badgeEnabled',
   sg_debug: 'debug',
 };
 
@@ -438,6 +500,7 @@ function readUi() {
   settings.excludeAvatars = el('sg_exclude')?.value ?? settings.excludeAvatars;
   settings.disableInGroups = Boolean(el('sg_groups')?.checked);
   settings.previewOnly = Boolean(el('sg_preview_only')?.checked);
+  settings.badgeEnabled = Boolean(el('sg_badge')?.checked);
   settings.debug = Boolean(el('sg_debug')?.checked);
 }
 
@@ -524,6 +587,7 @@ const PANEL_HTML = `
     <div class="sg-row">
       <label class="checkbox_label"><input type="checkbox" id="sg_groups"><span>群聊里不注入</span></label>
       <label class="checkbox_label"><input type="checkbox" id="sg_preview_only"><span>只预览不注入</span></label>
+      <label class="checkbox_label"><input type="checkbox" id="sg_badge"><span>头像下显示门控状态</span></label>
       <label class="checkbox_label"><input type="checkbox" id="sg_debug"><span>调试日志</span></label>
     </div>
   </details>
@@ -588,16 +652,26 @@ function registerEvents() {
   });
   on('MESSAGE_RECEIVED', () => {
     syncInjection();
+    stampLastReply(generationActivation);
     scheduleJudge(1200);
   });
   on('CHAT_CHANGED', () => {
     loadState();
     refresh('chat-changed');
+    generationActivation = null;
+    setTimeout(renderBadges, 300);
   });
-  on('GENERATION_STARTED', () => syncInjection());
+  on('GENERATION_STARTED', () => {
+    generationActivation = badgeMeta(evaluate());
+    syncInjection();
+  });
   on('GENERATION_ENDED', () => {
     syncInjection();
-    if (quietDepth === 0) scheduleJudge(1500);
+    if (quietDepth === 0) {
+      stampLastReply(generationActivation);
+      setTimeout(renderBadges, 150);
+      scheduleJudge(1500);
+    }
   });
 }
 

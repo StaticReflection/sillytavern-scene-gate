@@ -71,6 +71,17 @@ git clone https://github.com/StaticReflection/sillytavern-scene-gate
 
 面板状态：`已触发 / 模型判定 / 粘滞中 / 未触发 / 手动开启 / 手动关闭 / 未启用`。
 
+## 头像下的徽标
+
+每条角色回复的头像下方会挂一行小字，标这一楼当时有没有把细则送进上下文：
+
+- `门控 ✅` —— 注入了（触发词 / 模型判定 / 粘滞 / 手动开启）
+- `门控 ❎` —— 没注入（未触发 / 手动关闭 / 扩展未启用）
+
+鼠标悬停能看到具体是哪条通道生效的。状态写在消息的 `extra.st_scene_gate` 里，跟着对话走，重新打开同一段对话时徽标会按存档重画，不需要重新生成。
+
+面板里可以关掉（`头像下显示门控状态`），关掉后不渲染任何徽标，也不影响注入。
+
 ## 内置细则为什么写成那样
 
 ```
@@ -99,6 +110,7 @@ git clone https://github.com/StaticReflection/sillytavern-scene-gate
 | 排除角色 | 空 | avatar 文件名，逗号分隔 |
 | 群聊不注入 | 关 | |
 | 只预览 | 关 | 算但不注入，用来对比 |
+| 头像徽标 | 开 | 在角色头像下标注本楼是否注入 |
 
 ## 注入通道
 
@@ -126,13 +138,17 @@ git clone https://github.com/StaticReflection/sillytavern-scene-gate
     └── settings.test.mjs
 ```
 
+## 目录结构补充
+
+`src/badge.js` 只负责“该显示什么”（纯函数，可测），DOM 插入在 `index.js` 的 `markAvatar` / `renderBadges`。
+
 ## 开发
 
 ```bash
 node --test test/*.test.mjs
 ```
 
-33 个用例，全部是纯逻辑（不依赖 ST 运行时）。状态机、判定解析、设置归一化都在 `src/` 里，`index.js` 只做胶水。
+40 个用例，全部是纯逻辑（不依赖 ST 运行时）。状态机、判定解析、设置归一化都在 `src/` 里，`index.js` 只做胶水。
 
 ## 触发词怎么写（实测踩过）
 
