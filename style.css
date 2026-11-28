@@ -1,0 +1,93 @@
+/* Scene Gate · 场景门控 —— 面板样式。用 ST 自带的 CSS 变量，跟着主题走。 */
+
+.sg-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 2px;
+  font-size: 0.9em;
+}
+
+.sg-head { display: flex; flex-direction: column; gap: 2px; }
+.sg-title { font-weight: 600; }
+.sg-ver { opacity: 0.6; font-weight: 400; font-size: 0.85em; }
+.sg-sub { opacity: 0.7; font-size: 0.85em; }
+
+.sg-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.sg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.sg-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.9em;
+}
+
+.sg-panel label.checkbox_label {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.sg-block { width: 100%; }
+
+.sg-panel input[type="number"] { width: 80px; }
+.sg-panel input[type="text"] { width: 100%; }
+.sg-panel textarea {
+  width: 100%;
+  font-family: var(--mono-font, monospace);
+  font-size: 0.85em;
+  resize: vertical;
+}
+
+.sg-details {
+  border: 1px solid var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.35));
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+.sg-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 2px 0;
+}
+
+.sg-hint {
+  opacity: 0.7;
+  font-size: 0.82em;
+  line-height: 1.4;
+}
+
+.sg-status {
+  font-size: 0.85em;
+  padding: 2px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.35));
+}
+.sg-status-off { opacity: 0.6; }
+
+.sg-btnrow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sg-preview {
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.82em;
+  padding: 6px;
+  border-radius: 4px;
+  background: var(--black30a, rgba(0, 0, 0, 0.2));
+}

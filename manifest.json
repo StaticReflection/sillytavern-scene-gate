@@ -1,0 +1,12 @@
+{
+  "display_name": "Scene Gate · 场景门控",
+  "loading_order": 101,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "StaticReflection",
+  "version": "0.1.3",
+  "homePage": "https://github.com/StaticReflection/sillytavern-scene-gate",
+  "auto_update": false
+}
