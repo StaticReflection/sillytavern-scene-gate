@@ -45,7 +45,7 @@ import {
 } from './src/badge.js';
 
 const MODULE = 'st_scene_gate';
-const VERSION = '0.1.4';
+const VERSION = '0.1.5';
 /** 判定结果的保鲜期：超过这个时间就重问一次。 */
 const JUDGE_TTL_MS = 10 * 60 * 1000;
 /** 判定用的 token 预算：给太小会被推理过程吃光，拿回空串。 */
@@ -380,7 +380,7 @@ function clearBadges() {
 
 /** 把当前对话里每一楼的徽标重画一遍：只看消息自带的元数据。 */
 function renderBadges() {
-  if (!settings.badgeEnabled) {
+  if (settings.badgeEnabled === false) {
     clearBadges();
     return;
   }
@@ -432,6 +432,7 @@ function refresh(reason = '', { syncFieldsToo = true } = {}) {
   save();
   if (syncFieldsToo) syncFields();
   syncInjection();
+  renderBadges();
   if (settings.debug && reason) console.debug('[Scene Gate] refresh:', reason);
 }
 
