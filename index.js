@@ -45,7 +45,7 @@ import {
 } from './src/badge.js';
 
 const MODULE = 'st_scene_gate';
-const VERSION = '0.1.5';
+const VERSION = '0.1.6';
 /** 判定结果的保鲜期：超过这个时间就重问一次。 */
 const JUDGE_TTL_MS = 10 * 60 * 1000;
 /** 判定用的 token 预算：给太小会被推理过程吃光，拿回空串。 */
@@ -744,6 +744,8 @@ async function init() {
   syncInjection();
   registerEvents();
   registerCommands();
+  setTimeout(renderBadges, 1200);
+  setTimeout(renderBadges, 3000);
   console.log(`[Scene Gate] v${VERSION} ready · mode=${settings.mode} judge=${settings.judgeEnabled}`);
 }
 
