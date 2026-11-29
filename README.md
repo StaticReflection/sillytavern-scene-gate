@@ -179,3 +179,15 @@ node --test test/*.test.mjs
 ## 许可
 
 MIT。本扩展只做场景门控，不含破甲与红队工具面。
+
+## 静默生成不注入
+
+ST 发起的静默生成（quiet generation）同样会走到 `CHAT_COMPLETION_PROMPT_READY`，本扩展注入的是场景写法指令，层级更高，会把静默生成原本的任务盖掉。
+
+处理方式与 purge 一致：
+
+- `GENERATION_STARTED` 的生成类型为 `quiet` 时，`onPromptReady` 直接返回，不改写 messages；
+- `syncInjection()` 在该期间把 `setExtensionPrompt` 的两条通道清空；
+- `GENERATION_ENDED` / `GENERATION_STOPPED` 恢复，并保留 120 秒 TTL 兜底。
+
+本扩展自己的判定调用（`generateQuietPrompt`）本来就有 `quietDepth` 计数，这条新路径只是再加一层，两者互不影响。

@@ -218,6 +218,27 @@ function isGenerating() {
 let judgeTimer = null;
 let quietDepth = 0;
 
+/**
+ * ST 发起的「静默生成」期间不注入判定文本。
+ *
+ * 静默生成往往自带任务指令，本扩展注入的是「这一段场景该怎么写」，层级更高，
+ * 会覆盖掉静默生成原本要做的事。GENERATION_STARTED 的第一个参数就是生成类型。
+ */
+const QUIET_TTL_MS = 120000;
+let quietExternal = { depth: 0, at: 0 };
+
+function isQuietGeneration() {
+  return quietExternal.depth > 0 && Date.now() - quietExternal.at < QUIET_TTL_MS;
+}
+
+function enterQuietGeneration() {
+  quietExternal = { depth: quietExternal.depth + 1, at: Date.now() };
+}
+
+function leaveQuietGeneration() {
+  quietExternal = { depth: 0, at: 0 };
+}
+
 /** 判定安排在回合之间做：回复结束后稍等一下，等 ST 把流收干净再问。 */
 function scheduleJudge(delay = 1200) {
   if (judgeTimer) clearTimeout(judgeTimer);
@@ -343,6 +364,14 @@ function setPrompt(key, value, position, depth, role) {
 }
 
 function syncInjection() {
+  // 静默生成期间两条通道都清空，避免上一轮的内容漏进去。
+  if (isQuietGeneration()) {
+    setPrompt(KEY, '', PROMPT_TYPES.IN_CHAT, settings.depth, PROMPT_ROLES.SYSTEM);
+    setPrompt(KEY_SYS, '', PROMPT_TYPES.IN_PROMPT, 0, PROMPT_ROLES.SYSTEM);
+    updateStatus();
+    return '';
+  }
+
   const g = gate();
   const text = g.allowed && !settings.previewOnly ? blockText() : '';
 
@@ -412,6 +441,7 @@ function stampLastReply(meta) {
 
 function onPromptReady(a) {
   if (settings.previewOnly) return;
+  if (isQuietGeneration()) return;
   if (settings.position === 'in_chat') return;
   const chat = Array.isArray(a) ? a : a?.chat;
   if (!Array.isArray(chat) || !chat.length) return;
@@ -662,17 +692,23 @@ function registerEvents() {
     generationActivation = null;
     setTimeout(renderBadges, 300);
   });
-  on('GENERATION_STARTED', () => {
+  on('GENERATION_STARTED', (type) => {
+    if (String(type || '').toLowerCase() === 'quiet') enterQuietGeneration();
     generationActivation = badgeMeta(evaluate());
     syncInjection();
   });
   on('GENERATION_ENDED', () => {
+    leaveQuietGeneration();
     syncInjection();
     if (quietDepth === 0) {
       stampLastReply(generationActivation);
       setTimeout(renderBadges, 150);
       scheduleJudge(1500);
     }
+  });
+  on('GENERATION_STOPPED', () => {
+    leaveQuietGeneration();
+    syncInjection();
   });
 }
 
